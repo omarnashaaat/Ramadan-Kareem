@@ -1,0 +1,457 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دولة التلاوة - الموسوعة الملكية الشاملة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Amiri:wght@400;700&family=Reem+Kufi:wght@400..900&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --emerald: #064e3b; --gold: #d4af37; --gold-light: #f4d03f; --sand: #fcfbf7; --parchment: #fdf5e6; }
+        body { font-family: 'Cairo', sans-serif; background-color: var(--sand); color: #1e293b; margin: 0; overflow-x: hidden; }
+        
+        .quran-font { 
+            font-family: 'Scheherazade New', serif; 
+            font-feature-settings: "ss01" on, "ss02" on, "cv01" on;
+            text-rendering: optimizeLegibility;
+        }
+        
+        .state-font { font-family: 'Reem Kufi', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .ramadan-bg { background-image: url('https://www.transparenttextures.com/patterns/islamic-art.png'); }
+        
+        .mushaf-container {
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.12);
+            border: 12px solid transparent;
+            border-image: url('https://www.transparenttextures.com/patterns/oriental-tiles.png') 30 round;
+            transition: all 0.3s ease;
+        }
+        
+        .ayah-container {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin: 0 4px;
+            vertical-align: middle;
+        }
+
+        .ayah-num-frame {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            background-image: url('https://v0.dev/api/v1/image/assets/ADHKAR_ICON_DECO');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 900;
+            color: var(--emerald);
+            padding-top: 2px;
+            z-index: 1;
+        }
+
+        .ayah-symbol-outer {
+            color: #b38728;
+            font-family: 'Scheherazade New', serif;
+            font-size: 1.1em;
+            margin: 0 2px;
+            font-weight: normal;
+        }
+
+        .misbaha-btn {
+            background: radial-gradient(circle at center, #064e3b, #032b21);
+            box-shadow: 0 15px 0 #021a14, 0 25px 50px rgba(0,0,0,0.3);
+            transition: all 0.1s ease;
+        }
+        .misbaha-btn:active {
+            transform: translateY(10px);
+            box-shadow: 0 5px 0 #021a14, 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+        .animate-pulse-gold { animation: pulse-gold 2s infinite; }
+
+        input[type="range"] {
+            accent-color: var(--gold);
+        }
+
+        .sunnah-card {
+            background: white;
+            border-right: 8px solid var(--gold);
+            transition: all 0.3s ease;
+        }
+        .sunnah-card:hover {
+            transform: translateX(-10px);
+            border-right-color: var(--emerald);
+        }
+
+        .royal-gradient {
+            background: linear-gradient(135deg, rgba(6, 78, 59, 0.95), rgba(6, 78, 59, 0.7));
+        }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@19.0.0",
+        "react-dom": "https://esm.sh/react-dom@19.0.0",
+        "react-dom/client": "https://esm.sh/react-dom@19.0.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.460.0",
+        "htm": "https://esm.sh/htm@3.1.1"
+      }
+    }
+    </script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="ramadan-bg">
+    <div id="root"></div>
+
+    <script type="module">
+        import React, { useState, useEffect, useRef, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import * as Lucide from 'lucide-react';
+        import htm from 'htm';
+
+        const html = htm.bind(React.createElement);
+        const { 
+            BookOpen, Moon, LogOut, LayoutDashboard, ChevronLeft, 
+            Play, Pause, Loader2, Calendar, Star, Sparkles, 
+            CheckCircle, Compass, RotateCcw, Zap, Search, Bookmark, 
+            ShieldCheck, Sun, Info, Heart, Fingerprint, Settings2, X, Coffee
+        } = Lucide;
+
+        const ADHKAR_DATA = {
+            MORNING: [
+                { id: 101, text: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إِلاَّ اللهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.", count: 1 },
+                { id: 102, text: "اللَّهُمَّ أَنْتَ رَبِّي لاَ إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عهدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلاَّ أَنْتَ.", count: 1 },
+                { id: 103, text: "سُبْحَانَ اللهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ.", count: 3 },
+                { id: 104, text: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ أَصْلِحْ لِي شأْنِي كُلَّهُ وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.", count: 1 },
+                { id: 105, text: "اللَّهُمَّ عافِني في بَدَني، اللَّهُمَّ عافِني في سَمْعي، اللَّهُمَّ عافِني في بَصَري، لا إلهَ إلاَّ أنْتَ.", count: 3 }
+            ],
+            EVENING: [
+                { id: 201, text: "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إِلاَّ اللهُ وَحْدَهُ لاَ شَرِيكَ لَهُ.", count: 1 },
+                { id: 202, text: "اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ.", count: 1 },
+                { id: 203, text: "أَعُوذُ بِكَلِمَاتِ اللهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.", count: 3 }
+            ],
+            SLEEP: [
+                { id: 301, text: "بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، فَإِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا، بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ.", count: 1 },
+                { id: 302, text: "اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ.", count: 3 },
+                { id: 303, text: "بِاسْمِكَ اللَّهُمَّ أَمُومُ وَأَحْيَا.", count: 1 }
+            ],
+            AFTER_PRAYER: [
+                { id: 401, text: "أستغفر الله (3 مرات)، اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام.", count: 1 },
+                { id: 402, text: "سُبْحانَ اللهِ (33)، والْحَمْدُ لِلَّهِ (33)، وَاللهُ أَكْبَرُ (33)، ثم تمام المئة: لا إله إلا الله وحده لا شريك له...", count: 1 },
+                { id: 403, text: "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ، وَشُكْرِكَ، وَحُسْنِ عِبَادَتِكَ.", count: 1 }
+            ]
+        };
+
+        const ASMA_AL_HUSNA = [
+            "الله", "الرحمن", "الرحيم", "الملك", "القدوس", "السلام", "المؤمن", "المهيمن", "العزيز", "الجبار", "المتكبر", "الخالق", "البارئ", "المصور", "الغفار", "القهار", "الوهاب", "الرزاق", "الفتاح", "العليم", "القابض", "الباسط", "الخافض", "الرافع", "المعز", "المذل", "السميع", "البصير", "الحكم", "العدل", "اللطيف", "الخبير", "الحليم", "العظيم", "الغفور", "الشكور", "العلي", "الكبير", "الحفيظ", "المقيت", "الحسيب", "الجليل", "الكريم", "الرقيب", "المجيب", "الواسع", "الحكيم", "الودود", "المجيد", "الباعث", "الشهيد", "الحق", "الوكيل", "القوي", "المتين", "الولي", "الحميد", "المحصي", "المبدئ", "المعيد", "المحيي", "المميت", "الحي", "القيوم", "الواجد", "الماجد", "الواحد", "الأحد", "الصمد", "القادر", "المقتدر", "المقدم", "المؤخر", "الأول", "الآخر", "الظاهر", "الباطن", "الوالي", "المتعالي", "البر", "التواب", "المنتقم", "العفو", "الرؤوف", "مالك الملك", "ذو الجلال والإكرام", "المقسط", "الجامع", "الغني", "المغني", "المانع", "الضار", "النافع", "النور", "الهادي", "البديع", "الباقي", "الوارث", "الرشيد", "الصبور"
+        ];
+
+        const SUNNAH_DATA = {
+            WAKING_UP: [
+                { title: "مسح أثر النوم", text: "مسح الوجه باليد عند الاستيقاظ." },
+                { title: "الدعاء", text: "الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور." },
+                { title: "السواك", text: "استعمال السواك عند الاستيقاظ." },
+                { title: "الاستنثار", text: "الاستنثار بالماء ثلاثاً." }
+            ],
+            DRESSING: [
+                { title: "البدء باليمين", text: "البدء بالجهة اليمنى عند لبس الثياب." },
+                { title: "الدعاء", text: "الحمد لله الذي كساني هذا الثوب ورزقنيه من غير حول مني ولا قوة." }
+            ],
+            ENTRY_EXIT: [
+                { title: "دخول المنزل", text: "ذكر الله عند الدخول، والسلام على الأهل." },
+                { title: "الخروج من المنزل", text: "بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله." }
+            ],
+            PRAYER: [
+                { title: "السنن الراتبة", text: "الحفاظ على 12 ركعة في اليوم والليلة." },
+                { title: "التبكير للمسجد", text: "الخروج مبكراً لانتظار الصلاة." },
+                { title: "سنة الفجر", text: "ركعتا الفجر خير من الدنيا وما فيها." }
+            ]
+        };
+
+        const LoginScreen = ({ onLogin }) => {
+            const [name, setName] = useState('');
+            return html`
+                <div className="min-h-screen bg-[#064e3b] flex items-center justify-center p-6 ramadan-bg">
+                    <div className="max-w-md w-full bg-[#fdfbf7] rounded-[3.5rem] p-12 text-center border-t-8 border-[#d4af37] shadow-2xl">
+                        <div className="w-24 h-24 bg-[#064e3b] rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 shadow-2xl border-2 border-[#d4af37]">
+                            <span className="text-white text-5xl font-black state-font">د</span>
+                        </div>
+                        <h1 className="text-3xl font-black text-[#064e3b] mb-2 state-font text-gold-shine">دولة التلاوة</h1>
+                        <p className="text-[#d4af37] font-bold mb-10 text-sm italic">"أهلاً بكم في رحاب المصحف الملكي"</p>
+                        <input type="text" value=${name} onChange=${(e) => setName(e.target.value)} placeholder="اكتب اسمك هنا..." className="w-full px-8 py-5 bg-white rounded-3xl border-2 focus:border-[#d4af37] outline-none text-center font-black text-xl mb-6 shadow-sm" />
+                        <button onClick=${() => name.trim() && onLogin(name)} className="w-full bg-[#064e3b] text-white py-5 rounded-3xl font-black text-xl shadow-xl hover:bg-emerald-900 transition-all">دخول ملكي ✨</button>
+                    </div>
+                </div>
+            `;
+        };
+
+        const NamesOfAllahSection = () => {
+            return html`
+                <div className="space-y-12 pb-24 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="text-center space-y-4">
+                        <h2 className="text-5xl font-black state-font text-emerald-900">أسماء الله الحسنى</h2>
+                        <p className="text-[#d4af37] font-bold text-xl">"وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا"</p>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6">
+                        ${ASMA_AL_HUSNA.map((name, i) => html`
+                            <div key=${i} className="name-card p-8 rounded-[2.5rem] text-center text-white border-b-4 border-[#d4af37] shadow-lg">
+                                <span className="text-xs opacity-50 block mb-2">#${i + 1}</span>
+                                <h3 className="text-3xl font-black state-font text-[#d4af37]">${name}</h3>
+                            </div>
+                        `)}
+                    </div>
+                </div>
+            `;
+        };
+
+        const SunnahSection = () => {
+            const [cat, setCat] = useState('WAKING_UP');
+            const categories = [
+                { id: 'WAKING_UP', label: 'الاستيقاظ', icon: html`<${Sun} />` },
+                { id: 'DRESSING', label: 'اللباس', icon: html`<${Sparkles} />` },
+                { id: 'ENTRY_EXIT', label: 'المنزل', icon: html`<${Compass} />` },
+                { id: 'PRAYER', label: 'الصلاة', icon: html`<${Zap} />` }
+            ];
+
+            return html`
+                <div className="space-y-12 pb-24 animate-in fade-in duration-500">
+                    <div className="text-center space-y-4">
+                        <h2 className="text-5xl font-black state-font text-emerald-900">سنن النبي ﷺ اليومية</h2>
+                        <p className="text-[#d4af37] font-bold text-xl">"وَإِنْ تُطِيعُوهُ تَهْتَدُوا"</p>
+                    </div>
+                    
+                    <div className="flex flex-wrap justify-center gap-3">
+                        ${categories.map(c => html`
+                            <button key=${c.id} onClick=${() => setCat(c.id)} className=${`px-8 py-4 rounded-3xl font-black flex items-center gap-3 transition-all ${cat === c.id ? 'bg-emerald-900 text-white shadow-xl scale-105' : 'bg-white text-slate-500 shadow-sm border'}`}>
+                                ${c.icon} ${c.label}
+                            </button>
+                        `)}
+                    </div>
+
+                    <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+                        ${SUNNAH_DATA[cat].map((s, i) => html`
+                            <div key=${i} className="sunnah-card p-8 rounded-[2.5rem] shadow-lg flex flex-col justify-center">
+                                <h3 className="text-2xl font-black text-emerald-900 mb-3 state-font">${s.title}</h3>
+                                <p className="text-slate-600 font-bold leading-relaxed">${s.text}</p>
+                            </div>
+                        `)}
+                    </div>
+                </div>
+            `;
+        };
+
+        const MisbahaSection = () => {
+            const [count, setCount] = useState(0);
+            const [dhikr, setDhikr] = useState("سبحان الله");
+            const dhikrs = ["سبحان الله", "الحمد لله", "لا إله إلا الله", "الله أكبر", "أستغفر الله", "اللهم صلِ على محمد"];
+            return html`
+                <div className="max-w-2xl mx-auto space-y-12 pb-24 text-center animate-in zoom-in duration-500">
+                    <h2 className="text-5xl font-black state-font text-emerald-900">السبحة الإلكترونية</h2>
+                    <div className="flex flex-wrap justify-center gap-3">
+                        ${dhikrs.map(d => html`
+                            <button key=${d} onClick=${() => { setDhikr(d); setCount(0); }} className=${`px-6 py-3 rounded-full font-black text-sm transition-all ${dhikr === d ? 'bg-[#d4af37] text-emerald-950 shadow-lg' : 'bg-white text-emerald-900 border'}`}>
+                                ${d}
+                            </button>
+                        `)}
+                    </div>
+                    <div className="bg-white p-12 rounded-[5rem] shadow-2xl space-y-10 border-4 border-emerald-50 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-2 bg-emerald-900 opacity-10"></div>
+                        <p className="text-3xl font-black text-emerald-950 state-font">${dhikr}</p>
+                        <div className="text-9xl font-black text-emerald-900 tabular-nums leading-none tracking-tighter py-6">${count}</div>
+                        <button onClick=${() => setCount(c => c + 1)} className="misbaha-btn w-64 h-64 rounded-full mx-auto flex items-center justify-center text-white text-4xl font-black shadow-2xl relative group">
+                            <span className="relative z-10">سبّح</span>
+                            <div className="absolute inset-4 border-4 border-white/10 rounded-full animate-ping group-active:animate-none"></div>
+                        </button>
+                        <button onClick=${() => setCount(0)} className="flex items-center gap-2 mx-auto text-slate-400 font-bold hover:text-rose-500 transition-colors">
+                            <${RotateCcw} size=${20} /> إعادة التصفير
+                        </button>
+                    </div>
+                </div>
+            `;
+        };
+
+        const QuranSection = () => {
+            const [surahs, setSurahs] = useState([]);
+            const [selectedSurah, setSelectedSurah] = useState(null);
+            const [ayahs, setAyahs] = useState([]);
+            const [loading, setLoading] = useState(false);
+            const [playing, setPlaying] = useState(false);
+            const [showSettings, setShowSettings] = useState(false);
+            const [mushafSettings, setMushafSettings] = useState({ fontSize: 60, lineSpacing: 2.8, theme: 'parchment' });
+            const audioRef = useRef(null);
+            useEffect(() => { fetch('https://api.alquran.cloud/v1/surah').then(r => r.json()).then(d => setSurahs(d.data)); }, []);
+            const openSurah = async (n) => { setLoading(true); setSelectedSurah(n); const res = await fetch(`https://api.alquran.cloud/v1/surah/${n}/ar.tajweed`); const data = await res.json(); setAyahs(data.data.ayahs); setLoading(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+            const themes = { parchment: { bg: '#fdf5e6', text: '#0f172a' }, white: { bg: '#ffffff', text: '#000000' }, sepia: { bg: '#f4ecd8', text: '#5b4636' }, dark: { bg: '#1a1a1a', text: '#e2e8f0' } };
+            const toggleAudio = () => { if(playing) { audioRef.current?.pause(); setPlaying(false); } else { const url = `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${selectedSurah}.mp3`; if(!audioRef.current || audioRef.current.src !== url) audioRef.current = new Audio(url); audioRef.current.play(); setPlaying(true); audioRef.current.onended = () => setPlaying(false); } };
+            return html`
+                <div className="space-y-8 pb-24 animate-in fade-in duration-500">
+                    ${!selectedSurah ? html`
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            ${surahs.map(s => html`
+                                <button key=${s.number} onClick=${() => openSurah(s.number)} className="bg-white p-8 rounded-[2.5rem] text-right shadow-lg border-2 border-transparent hover:border-[#d4af37] transition-all group">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className="bg-emerald-50 w-12 h-12 rounded-2xl flex items-center justify-center font-black text-emerald-900">#${s.number}</div>
+                                        <div className="text-xs font-bold text-[#d4af37] bg-amber-50 px-3 py-1 rounded-full">الجزء ${Math.ceil(s.number / 4)}</div>
+                                    </div>
+                                    <h3 className="text-3xl font-black text-emerald-950 state-font mb-2">${s.name}</h3>
+                                    <p className="text-sm font-bold opacity-60">${s.numberOfAyahs} آية • ${s.revelationType === 'Meccan' ? 'مكية' : 'مدنية'}</p>
+                                </button>
+                            `)}
+                        </div>
+                    ` : html`
+                        <div className="relative">
+                            ${showSettings && html`
+                                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
+                                    <div className="bg-white w-full max-w-md rounded-[3rem] p-8 shadow-2xl space-y-8 border-4 border-emerald-50">
+                                        <div className="flex justify-between items-center"><h4 className="text-2xl font-black state-font text-emerald-900">إعدادات القراءة</h4><button onClick=${() => setShowSettings(false)} className="p-2 hover:bg-rose-50 text-rose-500 rounded-full"><${X} /></button></div>
+                                        <div className="space-y-6">
+                                            <div><div className="flex justify-between mb-2"><label className="font-bold text-slate-600">حجم الخط</label><span className="bg-emerald-50 px-2 rounded text-emerald-900">${mushafSettings.fontSize}px</span></div><input type="range" min="20" max="100" value=${mushafSettings.fontSize} onChange=${e => setMushafSettings(s => ({...s, fontSize: parseInt(e.target.value)}))} className="w-full h-2 bg-emerald-50 rounded-lg appearance-none cursor-pointer" /></div>
+                                            <div><div className="flex justify-between mb-2"><label className="font-bold text-slate-600">المسافة بين السطور</label><span className="bg-emerald-50 px-2 rounded text-emerald-900">${mushafSettings.lineSpacing}</span></div><input type="range" min="1.5" max="5.0" step="0.1" value=${mushafSettings.lineSpacing} onChange=${e => setMushafSettings(s => ({...s, lineSpacing: parseFloat(e.target.value)}))} className="w-full h-2 bg-emerald-50 rounded-lg appearance-none cursor-pointer" /></div>
+                                            <div><label className="font-bold text-slate-600 block mb-3">لون الخلفية</label><div className="flex gap-4">${Object.keys(themes).map(t => html`<button key=${t} onClick=${() => setMushafSettings(s => ({...s, theme: t}))} className=${`w-12 h-12 rounded-full border-4 transition-all ${mushafSettings.theme === t ? 'border-emerald-900 scale-110 shadow-lg' : 'border-transparent'}`} style=${{backgroundColor: themes[t].bg}}></button>`)}</div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `}
+                            <div className="mushaf-container rounded-[3rem] p-1 shadow-2xl relative overflow-hidden" style=${{backgroundColor: themes[mushafSettings.theme].bg, backgroundImage: mushafSettings.theme === 'parchment' ? "url('https://www.transparenttextures.com/patterns/parchment.png')" : 'none'}}>
+                                <div className="p-10 md:p-20 rounded-[2.8rem] relative">
+                                    <div className="flex justify-between items-center mb-16 border-b-2 border-emerald-100 pb-10 flex-wrap gap-4">
+                                        <button onClick=${() => {setSelectedSurah(null); setAyahs([]); audioRef.current?.pause(); setPlaying(false);}} className="bg-emerald-900 text-white px-8 py-3 rounded-full font-black flex items-center gap-2 hover:bg-[#d4af37] transition-colors shadow-lg">الفهرس</button>
+                                        <h2 className="text-6xl md:text-7xl font-black state-font text-emerald-950 text-center flex-1" style=${{color: themes[mushafSettings.theme].text}}>${surahs.find(s => s.number === selectedSurah)?.name}</h2>
+                                        <div className="flex gap-4">
+                                            <button onClick=${() => setShowSettings(true)} className="w-14 h-14 bg-white/80 backdrop-blur rounded-full flex items-center justify-center text-emerald-900 shadow-lg hover:bg-[#d4af37] hover:text-white transition-all"><${Settings2} /></button>
+                                            <button onClick=${toggleAudio} className=${`w-14 h-14 rounded-full flex items-center justify-center text-white shadow-xl transition-all hover:scale-105 ${playing ? 'bg-rose-500' : 'bg-emerald-900'}`}><${playing ? Pause : Play} /></button>
+                                        </div>
+                                    </div>
+                                    <div className="quran-font text-center tracking-wide" style=${{ fontSize: `${mushafSettings.fontSize}px`, lineHeight: mushafSettings.lineSpacing, color: themes[mushafSettings.theme].text }}>
+                                        <div className="mb-16 text-[#d4af37] text-4xl opacity-80 font-normal">﴿ بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴾</div>
+                                        ${loading ? html`<div className="py-20 flex flex-col items-center"><${Loader2} className="animate-spin text-emerald-900 mb-4" size=${60} /> <p className="font-black">جاري فتح المصحف الملكي...</p></div>` : ayahs.map(a => html`<span key=${a.number} className="inline group transition-all hover:bg-emerald-50/10 rounded-xl px-2">${a.text.replace('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', '')}<span className="ayah-container"><span className="ayah-symbol-outer">﴿</span><span className="ayah-num-frame">${a.numberInSurah}</span><span className="ayah-symbol-outer">﴾</span></span></span>`)}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        };
+
+        const AdhkarSection = () => {
+            const [tab, setTab] = useState('MORNING');
+            const [counts, setCounts] = useState({});
+            const tabs = [{ id: 'MORNING', label: 'الصباح', icon: html`<${Sun} />` }, { id: 'EVENING', label: 'المساء', icon: html`<${Moon} />` }, { id: 'SLEEP', label: 'النوم', icon: html`<${Star} />` }, { id: 'AFTER_PRAYER', label: 'بعد الصلاة', icon: html`<${CheckCircle} />` }];
+            return html`
+                <div className="space-y-10 pb-24 animate-in fade-in slide-in-from-left-4 duration-500">
+                    <div className="flex flex-wrap justify-center gap-3">
+                        ${tabs.map(t => html`<button key=${t.id} onClick=${() => setTab(t.id)} className=${`px-10 py-5 rounded-[2rem] font-black flex items-center gap-3 transition-all ${tab === t.id ? 'bg-emerald-900 text-white shadow-xl scale-105' : 'bg-white text-slate-500 shadow-sm'}`}>${t.icon} ${t.label}</button>`)}
+                    </div>
+                    <div className="max-w-4xl mx-auto space-y-6">
+                        ${ADHKAR_DATA[tab].map(z => html`<div key=${z.id} className="bg-white p-12 rounded-[3.5rem] border-b-8 border-emerald-50 shadow-xl text-right transition-all hover:border-[#d4af37]"><p className="text-3xl font-black text-slate-800 mb-10 leading-relaxed state-font">${z.text}</p><button onClick=${() => setCounts(p => ({...p, [z.id]: Math.min((p[z.id] || 0) + 1, z.count)}))} className=${`w-full py-6 rounded-3xl font-black text-2xl transition-all ${(counts[z.id] || 0) >= z.count ? 'bg-emerald-500 text-white animate-pulse-gold' : 'bg-emerald-900 text-white shadow-lg'}`}>${(counts[z.id] || 0) >= z.count ? html`<div className="flex items-center justify-center gap-3"><${ShieldCheck} /> تقبل الله</div>` : `${counts[z.id] || 0} / ${z.count}`}</button></div>`)}
+                    </div>
+                </div>
+            `;
+        };
+
+        const App = () => {
+            const [user, setUser] = useState(localStorage.getItem('royal_user'));
+            const [section, setSection] = useState('home');
+            if (!user) return html`<${LoginScreen} onLogin=${(n) => { localStorage.setItem('royal_user', n); setUser(n); }} />`;
+            const renderSection = () => {
+                switch (section) {
+                    case 'home': return html`
+                        <div className="space-y-12 animate-in fade-in duration-700">
+                            <!-- Hero Section: Welcome + Ayah of the Day Combined -->
+                            <header className="relative min-h-[35rem] rounded-[4rem] overflow-hidden flex flex-col justify-center p-8 md:p-16 text-white shadow-2xl border-[12px] border-white group">
+                                <img src="https://images.unsplash.com/photo-1542810634-71277d95dcbb" className="absolute inset-0 w-full h-full object-cover brightness-[0.4]" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-transparent to-black/20"></div>
+                                
+                                <div className="relative z-10 space-y-10 max-w-4xl">
+                                    <div className="space-y-4">
+                                        <h1 className="text-5xl md:text-7xl font-black state-font leading-tight text-white drop-shadow-2xl">
+                                            أهلاً بكم في <span className="text-[#d4af37]">دولة التلاوة</span>
+                                        </h1>
+                                        <p className="text-xl md:text-2xl font-bold text-emerald-100/90 state-font">منصة المصحف الملكي الشاملة</p>
+                                    </div>
+
+                                    <div className="w-24 h-1.5 bg-[#d4af37] rounded-full animate-pulse-gold"></div>
+
+                                    <div className="space-y-6 bg-white/10 backdrop-blur-xl p-8 md:p-12 rounded-[3.5rem] border border-white/20 shadow-2xl">
+                                        <div className="flex items-center gap-4">
+                                            <div className="bg-[#d4af37] p-2.5 rounded-2xl text-emerald-950 shadow-lg"><${Sparkles} size=${24} /></div>
+                                            <span className="font-black text-sm tracking-[0.2em] uppercase text-[#d4af37]">آية اليوم</span>
+                                        </div>
+                                        <h2 className="text-3xl md:text-5xl font-black state-font leading-relaxed text-white drop-shadow-md">
+                                            "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ"
+                                        </h2>
+                                    </div>
+                                </div>
+                            </header>
+
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                                ${[
+                                    { id: 'quran', l: 'المصحف الملكي', c: 'bg-emerald-900', i: html`<${BookOpen} size=${32} />` },
+                                    { id: 'adhkar', l: 'حصن المسلم', c: 'bg-[#d4af37]', i: html`<${ShieldCheck} size=${32} />` },
+                                    { id: 'sunnah', l: 'سنن اليوم', c: 'bg-indigo-900', i: html`<${Zap} size=${32} />` },
+                                    { id: 'names', l: 'أسماء الله الحسنى', c: 'bg-slate-800', i: html`<${Heart} size=${32} />` },
+                                    { id: 'misbaha', l: 'السبحة', c: 'bg-rose-900', i: html`<${Fingerprint} size=${32} />` }
+                                ].map(item => html`
+                                    <button key=${item.id} onClick=${() => setSection(item.id)} className=${`${item.c} p-10 rounded-[3.5rem] text-white flex flex-col items-center gap-4 shadow-xl hover:-translate-y-2 transition-all border-4 border-white/10`}>
+                                        <div className="bg-white/10 p-4 rounded-3xl">${item.i}</div>
+                                        <span className="font-black text-xl whitespace-nowrap">${item.l}</span>
+                                    </button>
+                                `)}
+                            </div>
+                        </div>
+                    `;
+                    case 'quran': return html`<${QuranSection} />`;
+                    case 'adhkar': return html`<${AdhkarSection} />`;
+                    case 'sunnah': return html`<${SunnahSection} />`;
+                    case 'names': return html`<${NamesOfAllahSection} />`;
+                    case 'misbaha': return html`<${MisbahaSection} />`;
+                    default: return html`<div className="text-center py-20 font-black text-3xl">قريباً إن شاء الله...</div>`;
+                }
+            };
+            return html`
+                <div className="min-h-screen pb-32 ramadan-bg">
+                    <header className="bg-white/90 backdrop-blur-2xl border-b sticky top-0 z-50 px-8 py-6 flex items-center justify-between shadow-sm">
+                        <div className="flex items-center gap-5 text-right cursor-pointer" onClick=${() => setSection('home')}>
+                            <div className="w-14 h-14 bg-emerald-900 rounded-[1.2rem] flex items-center justify-center border-2 border-[#d4af37] shadow-lg"><span className="text-white text-3xl font-black state-font">د</span></div>
+                            <div><h1 className="text-2xl font-black text-emerald-950 state-font leading-none">دولة التلاوة</h1><span className="text-sm font-bold text-[#d4af37]">الموسوعة الملكية</span></div>
+                        </div>
+                        <button onClick=${() => { localStorage.removeItem('royal_user'); setUser(null); }} className="p-4 text-slate-300 hover:text-rose-500 transition-colors"><${LogOut} /></button>
+                    </header>
+                    <main className="max-w-7xl mx-auto p-6 md:p-10">${renderSection()}</main>
+                    <nav className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-emerald-950/95 backdrop-blur-3xl border-2 border-white/10 shadow-[0_35px_60px_-15px_rgba(0,0,0,0.5)] rounded-[3.5rem] px-8 py-4 flex items-center gap-4 z-50">
+                        ${[
+                            { id: 'home', icon: html`<${LayoutDashboard} />`, label: 'الرئيسية' },
+                            { id: 'quran', icon: html`<${BookOpen} />`, label: 'المصحف' },
+                            { id: 'adhkar', icon: html`<${Star} />`, label: 'الأذكار' },
+                            { id: 'sunnah', icon: html`<${Zap} />`, label: 'السنن' },
+                            { id: 'names', icon: html`<${Heart} />`, label: 'الأسماء' },
+                            { id: 'misbaha', icon: html`<${Fingerprint} />`, label: 'السبحة' },
+                        ].map(item => html`
+                            <button key=${item.id} onClick=${() => setSection(item.id)} className=${`p-4 rounded-[2.2rem] transition-all flex items-center gap-2 ${section === item.id ? 'bg-[#d4af37] text-emerald-950 shadow-xl scale-110' : 'text-emerald-100/50 hover:text-emerald-100'}`}>
+                                ${item.icon}
+                                ${section === item.id && html`<span className="font-black text-xs whitespace-nowrap">${item.label}</span>`}
+                            </button>
+                        `)}
+                    </nav>
+                </div>
+            `;
+        };
+        createRoot(document.getElementById('root')).render(html`<${App} />`);
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

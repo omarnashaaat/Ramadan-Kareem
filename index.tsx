@@ -1,0 +1,1 @@
+// Logic moved to index.html within a script module tag.
